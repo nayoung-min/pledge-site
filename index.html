@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>정해진 미래, 당신의 선택은?</title>
+    <!-- Google Fonts: IBM Plex Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Bootstrap CSS (for grid system) -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-gradient: linear-gradient(90deg, #89f7fe 0%, #66a6ff 100%);
+            --background-dark: #0f0c29;
+            --background-mid: #302b63;
+            --background-light: #24243e;
+            --text-color: #f0f0f0;
+            --card-bg: rgba(255, 255, 255, 0.05);
+            --border-color: rgba(255, 255, 255, 0.15);
+        }
+
+        html, body, #root {
+            height: 100%;
+            margin: 0;
+        }
+
+        body {
+            font-family: 'IBM Plex Sans KR', sans-serif;
+            background: linear-gradient(135deg, var(--background-dark), var(--background-mid), var(--background-light));
+            color: var(--text-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow-y: auto;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 700px;
+            padding: 20px;
+        }
+
+        .step-content {
+            background: var(--card-bg);
+            border-radius: 20px;
+            border: 1px solid var(--border-color);
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            animation: fadeIn 0.7s ease-in-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        .btn-custom {
+            background-image: var(--primary-gradient);
+            background-size: 200% auto;
+            border: none;
+            border-radius: 50px;
+            padding: 12px 30px;
+            font-weight: 600;
+            color: #111;
+            transition: all 0.4s ease;
+            letter-spacing: 0.5px;
+        }
+        .btn-custom:hover {
+            background-position: right center;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 166, 255, 0.3);
+        }
+        .btn-custom:disabled {
+            background-image: none;
+            background-color: #555;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+            color: #999;
+        }
+        
+        .signature-pad-container {
+            border: 1px solid var(--border-color);
+            border-radius: .5rem;
+            height: 200px;
+        }
+        .signature-pad-canvas {
+            width: 100%;
+            height: 100%;
+            border-radius: .5rem;
+        }
+        
+        .table {
+            --bs-table-bg: transparent;
+            --bs-table-border-color: var(--border-color);
+            --bs-table-color: var(--text-color);
+        }
+        .table td { padding: 1rem; }
+
+        .form-check-input {
+            cursor: pointer;
+            width: 1.3em;
+            height: 1.3em;
+            margin-top: 0.4em;
+            background-color: transparent;
+            border: 2px solid var(--border-color);
+        }
+        .form-check-label { cursor: pointer; margin-left: 0.5em; }
+        .form-check-input:checked {
+            background-color: #66a6ff;
+            border-color: #89f7fe;
+        }
+        .form-check-input:focus { box-shadow: none; }
+
+        .form-control {
+            background-color: rgba(0,0,0,0.2);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            border-radius: 8px;
+            padding: 10px 15px;
+        }
+        .form-control:focus {
+            background-color: rgba(0,0,0,0.3);
+            border-color: #66a6ff;
+            color: var(--text-color);
+            box-shadow: 0 0 0 0.25rem rgba(102, 166, 255, 0.25);
+        }
+        
+        .list-group-item {
+            background-color: transparent;
+            border-color: var(--border-color);
+        }
+        .signature-list-img {
+            height: 40px;
+            background: white;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="root"></div>
+
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        const PLEDGE_ITEMS = {
+            p1: { title: '인식의 경계', text: '저는 AI 기술이 가져올 혁신뿐만 아니라 모방의 위험과 실존적 위협에 대해 분명히 인지합니다.' },
+            p2: { title: '정보의 윤리', text: '저는 미검증된 AI 툴을 무분별하게 사용하거나, 타인의 신원(얼굴, 목소리 등)을 동의 없이 복제 및 합성(딥페이크)하는 행위에 참여하지 않을 것을 다짐합니다.' },
+            p3: { title: '인간다움의 가치', text: '저는 AI의 발전 속에서 인간다움(Humanity)의 가치를 끊임없이 질문하고, 기술의 사용에 있어 윤리적 판단과 책임감을 우선시할 것입니다.' },
+            p4: { title: '실천적 다짐', text: '저는 가상의 정보가 실제처럼 오인되지 않도록 항상 경계하고, 분별력 있는 정보 사용자로서의 역할을 다하겠습니다.' }
+        };
+
+        const App = () => {
+            const [step, setStep] = useState(1);
+            const [pledges, setPledges] = useState(() => {
+                try {
+                    const saved = localStorage.getItem('pledges');
+                    return saved ? JSON.parse(saved) : [];
+                } catch (e) { return []; }
+            });
+            const [name, setName] = useState('');
+            const [checks, setChecks] = useState({ p1: false, p2: false, p3: false, p4: false });
+            const [error, setError] = useState('');
+
+            const canvasRef = useRef(null);
+            const signaturePadRef = useRef(null);
+
+            useEffect(() => {
+                localStorage.setItem('pledges', JSON.stringify(pledges));
+            }, [pledges]);
+
+            useEffect(() => {
+                if (step === 3 && canvasRef.current) {
+                    signaturePadRef.current = new SignaturePad(canvasRef.current, {
+                        backgroundColor: 'rgb(255, 255, 255)',
+                        penColor: 'rgb(0, 0, 0)'
+                    });
+                }
+            }, [step]);
+            
+            const handleCheckChange = (key) => {
+                setChecks(prev => ({ ...prev, [key]: !prev[key] }));
+            };
+
+            const allChecked = Object.values(checks).every(Boolean);
+
+            const handleClear = () => signaturePadRef.current?.clear();
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                setError('');
+                if (signaturePadRef.current.isEmpty()) {
+                    setError('서명을 입력해주세요.');
+                    return;
+                }
+                const signatureData = signaturePadRef.current.toDataURL('image/png');
+                const newPledge = {
+                    name: name.trim() || '익명',
+                    signature: signatureData,
+                    date: new Date().toLocaleString('ko-KR')
+                };
+                setPledges([newPledge, ...pledges]);
+                setStep(4);
+            };
+            
+            const resetState = () => {
+                setChecks({ p1: false, p2: false, p3: false, p4: false });
+                setName('');
+                setError('');
+                setStep(1);
+            };
+
+            const renderStep = () => {
+                switch (step) {
+                    case 1:
+                        return (
+                            <div className="text-center">
+                                <h1 className="mb-3 fw-bold">정해진 미래, 당신의 선택은?</h1>
+                                <h2 className="h5 text-white-50 mb-4 fw-light">AI의 무분별한 확산 속에서, 우리는 무엇을 지켜야 하는가.</h2>
+                                <p className="mb-4 lead" style={{fontSize: '1.1rem'}}>
+                                    알고리즘에 의해 정의되는 미래가 아닌,
+                                    <br/>
+                                    인간의 의지로 만들어나갈 미래를 위해 당신의 다짐을 보여주세요.
+                                </p>
+                                <button className="btn btn-custom" onClick={() => setStep(2)}>서약 시작하기</button>
+                            </div>
+                        );
+                    case 2:
+                        return (
+                            <div>
+                                <h2 className="text-center mb-4 fw-bold">서약 내용</h2>
+                                <p className="text-center text-white-50 mb-4">아래 내용을 모두 읽고 동의 항목에 체크해주세요.</p>
+                                <div className="table-responsive">
+                                    <table className="table">
+                                        <tbody>
+                                            {Object.entries(PLEDGE_ITEMS).map(([key, {title, text}]) => (
+                                                <tr key={key}>
+                                                    <td className="align-middle" style={{width: '50px'}}>
+                                                        <div className="form-check">
+                                                            <input className="form-check-input" type="checkbox" id={key} checked={checks[key]} onChange={() => handleCheckChange(key)} />
+                                                        </div>
+                                                    </td>
+                                                    <td>
+                                                        <label className="form-check-label" htmlFor={key}>
+                                                            <strong className="fw-semibold">{title}</strong><br/>
+                                                            <small className="text-white-50">{text}</small>
+                                                        </label>
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div className="d-grid mt-4">
+                                    <button className="btn btn-custom" disabled={!allChecked} onClick={() => setStep(3)}>모두 동의하고 서명하기</button>
+                                </div>
+                            </div>
+                        );
+                    case 3:
+                        return (
+                            <form onSubmit={handleSubmit}>
+                                <h2 className="text-center mb-4 fw-bold">서명하기</h2>
+                                <div className="mb-3">
+                                    <label htmlFor="name" className="form-label">성함 (선택사항)</label>
+                                    <input type="text" id="name" className="form-control" value={name} onChange={(e) => setName(e.target.value)} placeholder="이름 (전시 기록용)" />
+                                </div>
+                                <div className="mb-3">
+                                    <label className="form-label">전자 서명</label>
+                                    <div className="signature-pad-container">
+                                        <canvas ref={canvasRef} className="signature-pad-canvas"></canvas>
+                                    </div>
+                                    <button type="button" className="btn btn-sm btn-outline-light mt-2" onClick={handleClear}>다시 서명</button>
+                                </div>
+                                {error && <div className="alert alert-danger">{error}</div>}
+                                <div className="d-grid mt-4">
+                                    <button type="submit" className="btn btn-custom btn-lg">'인간다움 지키기' 서명 완료</button>
+                                </div>
+                                <div className="text-center mt-3">
+                                    <button type="button" className="btn btn-link text-white-50" onClick={() => setStep(2)}>이전 단계로</button>
+                                </div>
+                            </form>
+                        );
+                    case 4:
+                        return (
+                            <div className="text-center">
+                                <h1 className="mb-3 fw-bold">당신의 서명은 미래를 위한 첫걸음입니다.</h1>
+                                <p className="lead text-white-50">감사합니다.</p>
+                                <div className="mt-4">
+                                    <button className="btn btn-custom" onClick={() => setStep(5)}>서명 목록 보기</button>
+                                    <button className="btn btn-link text-white-50 ms-2" onClick={resetState}>처음으로</button>
+                                </div>
+                            </div>
+                        );
+                    case 5:
+                        return (
+                            <div>
+                                <h2 className="text-center mb-4 fw-bold">함께한 사람들 ({pledges.length}명)</h2>
+                                <ul className="list-group" style={{maxHeight: '400px', overflowY: 'auto'}}>
+                                    {pledges.length > 0 ? pledges.map((p, i) => (
+                                        <li key={i} className="list-group-item d-flex justify-content-between align-items-center">
+                                            <div>
+                                                <strong className="fw-semibold">{p.name}</strong><br/>
+                                                <small className="text-white-50">{p.date}</small>
+                                            </div>
+                                            <img src={p.signature} alt="서명" className="signature-list-img" />
+                                        </li>
+                                    )) : <li className="list-group-item text-center text-white-50">아직 서약한 사람이 없습니다.</li>}
+                                </ul>
+                                <div className="text-center mt-4">
+                                    <button className="btn btn-custom" onClick={resetState}>처음으로 돌아가기</button>
+                                </div>
+                            </div>
+                        );
+                }
+            };
+
+            return (
+                <div className="app-container">
+                    <div className="step-content">
+                        {renderStep()}
+                    </div>
+                </div>
+            );
+        };
+
+        ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+    </script>
+
+</body>
+</html>
